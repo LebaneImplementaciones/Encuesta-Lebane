@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Encuesta de satisfacción – Lebane</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --blue:#296BFE;--blue-light:#e8efff;--blue-dark:#1a4fd4;
+  --dark:#0f172a;--muted:#64748b;--light:#f8fafc;--white:#fff;
+  --green:#16a34a;--yellow:#eab308;--red:#ef4444;
+  --radius:12px;--shadow:0 4px 24px rgba(0,0,0,.08);
+  --font:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+}
+html,body{height:100%;font-family:var(--font);background:var(--light);color:var(--dark)}
+.app{min-height:100dvh;display:flex;flex-direction:column}
+
+/* Header */
+.header{background:var(--blue);padding:16px 24px;display:flex;align-items:center;justify-content:space-between}
+.header svg{height:28px;width:auto}
+.progress-wrap{flex:1;max-width:200px;margin-left:20px}
+.progress-bar{height:4px;background:rgba(255,255,255,.25);border-radius:4px;overflow:hidden}
+.progress-fill{height:100%;background:#fff;border-radius:4px;transition:width .4s ease}
+
+/* Step container */
+.steps-viewport{flex:1;display:flex;align-items:center;justify-content:center;padding:24px 16px}
+.step{display:none;width:100%;max-width:560px;animation:fadeUp .35s ease}
+.step.active{display:block}
+@keyframes fadeUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+
+/* Card */
+.card{background:var(--white);border-radius:var(--radius);box-shadow:var(--shadow);padding:32px 28px}
+.card h2{font-size:1.35rem;line-height:1.35;margin-bottom:6px;color:var(--dark)}
+.card .sub{font-size:.9rem;color:var(--muted);margin-bottom:24px}
+
+/* NPS scale */
+.nps-grid{display:grid;grid-template-columns:repeat(10,1fr);gap:6px;margin:20px 0 8px}
+.nps-btn{aspect-ratio:1;border:2px solid #e2e8f0;border-radius:10px;background:var(--white);font-size:1.1rem;font-weight:600;cursor:pointer;transition:all .15s ease;color:var(--dark)}
+.nps-btn:hover{transform:scale(1.08)}
+.nps-btn.selected{color:#fff;border-color:transparent;transform:scale(1.12);box-shadow:0 4px 12px rgba(0,0,0,.15)}
+.nps-labels{display:flex;justify-content:space-between;font-size:.75rem;color:var(--muted);margin-top:2px}
+
+/* NPS color classes */
+.nps-btn.c1{--c:#ef4444}.nps-btn.c2{--c:#f97316}.nps-btn.c3{--c:#f97316}
+.nps-btn.c4{--c:#f59e0b}.nps-btn.c5{--c:#f59e0b}.nps-btn.c6{--c:#eab308}
+.nps-btn.c7{--c:#a3e635}.nps-btn.c8{--c:#84cc16}.nps-btn.c9{--c:#22c55e}.nps-btn.c10{--c:#16a34a}
+.nps-btn.selected.c1,.nps-btn.selected.c2,.nps-btn.selected.c3,
+.nps-btn.selected.c4,.nps-btn.selected.c5,.nps-btn.selected.c6{background:var(--c);border-color:var(--c)}
+.nps-btn.selected.c7,.nps-btn.selected.c8,.nps-btn.selected.c9,.nps-btn.selected.c10{background:var(--c);border-color:var(--c)}
+
+/* Inputs */
+.field{margin-bottom:18px}
+.field label{display:block;font-size:.85rem;font-weight:600;color:var(--dark);margin-bottom:6px}
+.field label .req{color:var(--red);margin-left:2px}
+input[type=text],input[type=email],textarea{
+  width:100%;padding:12px 14px;border:1.5px solid #e2e8f0;border-radius:8px;font-size:.95rem;
+  font-family:var(--font);transition:border-color .2s;background:var(--white);color:var(--dark)
+}
+input:focus,textarea:focus{outline:none;border-color:var(--blue)}
+textarea{resize:vertical;min-height:80px}
+
+/* Options */
+.options{display:flex;flex-direction:column;gap:8px}
+.opt{display:flex;align-items:center;gap:10px;padding:12px 14px;border:1.5px solid #e2e8f0;border-radius:8px;cursor:pointer;transition:all .15s;background:var(--white)}
+.opt:hover{border-color:var(--blue);background:var(--blue-light)}
+.opt.selected{border-color:var(--blue);background:var(--blue-light)}
+.opt input{display:none}
+.opt .check{width:20px;height:20px;border:2px solid #cbd5e1;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;transition:all .15s}
+.opt.multi .check{border-radius:4px}
+.opt.selected .check{border-color:var(--blue);background:var(--blue)}
+.opt.selected .check::after{content:'';display:block;width:8px;height:8px;background:#fff;border-radius:50%}
+.opt.selected.multi .check::after{border-radius:1px;width:10px;height:5px;background:transparent;border-bottom:2px solid #fff;border-left:2px solid #fff;transform:rotate(-45deg);margin-top:-2px}
+.opt span{font-size:.9rem;color:var(--dark)}
+
+/* Buttons */
+.nav-row{display:flex;gap:12px;margin-top:24px}
+.btn{padding:12px 28px;border-radius:8px;font-size:.95rem;font-weight:600;cursor:pointer;border:none;transition:all .15s}
+.btn-primary{background:var(--blue);color:#fff;flex:1}
+.btn-primary:hover{background:var(--blue-dark)}
+.btn-primary:disabled{background:#94a3b8;cursor:not-allowed}
+.btn-back{background:transparent;color:var(--muted);border:1.5px solid #e2e8f0}
+.btn-back:hover{background:#f1f5f9}
+
+/* Welcome */
+.welcome{text-align:center;padding:40px 28px}
+.welcome svg{height:40px;margin-bottom:24px}
+.welcome h1{font-size:1.6rem;margin-bottom:8px;color:var(--dark)}
+.welcome p{color:var(--muted);font-size:.95rem;margin-bottom:28px;line-height:1.5}
+
+/* Thank you */
+.thankyou{text-align:center;padding:40px 28px}
+.thankyou .emoji{font-size:3rem;margin-bottom:16px}
+.thankyou h2{font-size:1.5rem;margin-bottom:8px}
+.thankyou p{color:var(--muted);line-height:1.5}
+
+/* Loading */
+.loading{text-align:center;padding:60px 20px;color:var(--muted)}
+.spinner{width:32px;height:32px;border:3px solid #e2e8f0;border-top-color:var(--blue);border-radius:50%;animation:spin .6s linear infinite;margin:0 auto 16px}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* Error */
+.field-error{color:var(--red);font-size:.8rem;margin-top:4px;display:none}
+.field-error.show{display:block}
+
+/* Mobile */
+@media(max-width:480px){
+  .nps-grid{grid-template-columns:repeat(5,1fr);gap:8px}
+  .card{padding:24px 20px}
+  .welcome,.thankyou{padding:32px 20px}
+}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <header class="header">
+    <svg viewBox="0 0 214 68" xmlns="http://www.w3.org/2000/svg"><rect x="26.7129" y="17.9668" width="22.6949" height="9.4562" fill="#fff"/><rect x="26.7129" y="31.2056" width="22.6949" height="9.4562" fill="#fff"/><rect x="22.9307" y="44.4441" width="26.4774" height="9.4562" fill="#fff"/><rect x="22.9307" y="17.9668" width="35.9336" height="9.4562" transform="rotate(90 22.9307 17.9668)" fill="#fff"/><path d="M58.3916 52.1948V19.6724H64.3286V46.9563H78.2543V52.1948H58.3916Z" fill="#fff"/><path d="M91.3455 52.7187C88.9009 52.7187 86.7618 52.1657 84.9283 51.0598C83.0948 49.9539 81.6688 48.4551 80.6502 46.5634C79.6316 44.6717 79.1223 42.5763 79.1223 40.2772C79.1223 37.8908 79.6316 35.7808 80.6502 33.9473C81.6979 32.0847 83.1094 30.615 84.8847 29.5382C86.689 28.4614 88.6971 27.923 90.909 27.923C92.7715 27.923 94.4013 28.2286 95.7982 28.8398C97.2243 29.4509 98.432 30.2949 99.4215 31.3717C100.411 32.4485 101.168 33.6854 101.692 35.0823C102.215 36.4502 102.477 37.9344 102.477 39.5351C102.477 39.9425 102.448 40.3645 102.39 40.801C102.361 41.2376 102.288 41.6159 102.172 41.936H83.837V37.5706H98.9413L96.2348 39.6224C96.4967 38.2836 96.4239 37.0904 96.0165 36.0427C95.6382 34.995 94.9979 34.1656 94.0957 33.5544C93.2226 32.9433 92.1604 32.6377 90.909 32.6377C89.7157 32.6377 88.6535 32.9433 87.7222 33.5544C86.7909 34.1365 86.0779 35.0096 85.5831 36.1737C85.1175 37.3087 84.9429 38.6911 85.0593 40.3208C84.9429 41.776 85.132 43.0711 85.6268 44.2061C86.1506 45.312 86.9073 46.1705 87.8968 46.7817C88.9154 47.3928 90.0795 47.6984 91.3892 47.6984C92.6988 47.6984 93.8047 47.4219 94.7069 46.869C95.6382 46.316 96.3657 45.5739 96.8896 44.6426L101.517 46.9126C101.051 48.0477 100.324 49.0517 99.3342 49.9248C98.3447 50.7979 97.1661 51.4818 95.7982 51.9765C94.4595 52.4713 92.9753 52.7187 91.3455 52.7187Z" fill="#fff"/><path d="M117.43 52.7186C115.713 52.7186 114.127 52.3839 112.672 51.7145C111.246 51.0161 110.111 50.0266 109.267 48.7461L109.835 47.611V52.1947H104.465V19.1484H110.184V33.1615L109.311 31.9828C110.126 30.7023 111.232 29.7128 112.628 29.0143C114.025 28.2867 115.641 27.923 117.474 27.923C119.715 27.923 121.738 28.4759 123.542 29.5818C125.346 30.6877 126.772 32.172 127.82 34.0346C128.897 35.8971 129.435 37.9925 129.435 40.3208C129.435 42.6199 128.912 44.7153 127.864 46.607C126.816 48.4987 125.39 49.9975 123.586 51.1034C121.781 52.1802 119.73 52.7186 117.43 52.7186ZM116.776 47.4801C118.085 47.4801 119.249 47.1745 120.268 46.5633C121.287 45.9522 122.072 45.1082 122.625 44.0314C123.207 42.9546 123.498 41.7177 123.498 40.3208C123.498 38.9238 123.207 37.7015 122.625 36.6538C122.072 35.577 121.287 34.733 120.268 34.1219C119.249 33.4816 118.085 33.1615 116.776 33.1615C115.524 33.1615 114.389 33.4671 113.371 34.0782C112.381 34.6894 111.595 35.5479 111.013 36.6538C110.46 37.7306 110.184 38.9529 110.184 40.3208C110.184 41.7177 110.46 42.9546 111.013 44.0314C111.595 45.1082 112.381 45.9522 113.371 46.5633C114.389 47.1745 115.524 47.4801 116.776 47.4801Z" fill="#fff"/><path d="M138.551 52.7186C136.892 52.7186 135.452 52.4421 134.229 51.8892C133.007 51.3362 132.061 50.5504 131.392 49.5318C130.722 48.4841 130.388 47.2764 130.388 45.9085C130.388 44.5989 130.679 43.4348 131.261 42.4162C131.843 41.3685 132.745 40.4954 133.967 39.7969C135.19 39.0985 136.732 38.6037 138.595 38.3127L146.365 37.0467V41.4121L139.686 42.5471C138.551 42.7509 137.707 43.1147 137.154 43.6385C136.601 44.1624 136.325 44.8463 136.325 45.6903C136.325 46.5051 136.63 47.16 137.241 47.6547C137.882 48.1203 138.667 48.3532 139.599 48.3532C140.792 48.3532 141.84 48.1058 142.742 47.611C143.673 47.0872 144.386 46.3742 144.881 45.472C145.405 44.5698 145.667 43.5803 145.667 42.5035V36.3919C145.667 35.3733 145.259 34.5293 144.444 33.8599C143.659 33.1615 142.611 32.8122 141.301 32.8122C140.079 32.8122 138.988 33.1469 138.027 33.8163C137.096 34.4565 136.412 35.3151 135.975 36.3919L131.304 34.1219C131.77 32.8704 132.498 31.7936 133.487 30.8914C134.506 29.9602 135.699 29.2326 137.067 28.7087C138.435 28.1849 139.919 27.923 141.519 27.923C143.469 27.923 145.186 28.2867 146.671 29.0143C148.155 29.7128 149.304 30.7023 150.119 31.9828C150.963 33.2342 151.385 34.7039 151.385 36.3919V52.1947H145.972V48.1349L147.195 48.0476C146.583 49.0662 145.856 49.9247 145.012 50.6232C144.168 51.2926 143.207 51.8164 142.131 52.1947C141.054 52.544 139.861 52.7186 138.551 52.7186Z" fill="#fff"/><path d="M155.643 52.1947V28.4468H161.013V33.1178L160.576 32.2884C161.129 30.8623 162.031 29.7855 163.283 29.058C164.563 28.3013 166.047 27.923 167.735 27.923C169.482 27.923 171.024 28.3013 172.363 29.058C173.731 29.8146 174.793 30.8769 175.549 32.2447C176.306 33.5835 176.685 35.1405 176.685 36.9157V52.1947H170.966V38.269C170.966 37.2213 170.762 36.3191 170.355 35.5625C169.947 34.8058 169.38 34.2237 168.652 33.8163C167.954 33.3797 167.124 33.1615 166.164 33.1615C165.233 33.1615 164.403 33.3797 163.676 33.8163C162.948 34.2237 162.38 34.8058 161.973 35.5625C161.566 36.3191 161.362 37.2213 161.362 38.269V52.1947H155.643Z" fill="#fff"/><path d="M190.994 52.7186C188.549 52.7186 186.41 52.1656 184.577 51.0597C182.743 49.9538 181.317 48.455 180.299 46.5633C179.28 44.6717 178.771 42.5762 178.771 40.2771C178.771 37.8907 179.28 35.7807 180.299 33.9472C181.346 32.0847 182.758 30.615 184.533 29.5382C186.338 28.4614 188.346 27.923 190.557 27.923C192.42 27.923 194.05 28.2285 195.447 28.8397C196.873 29.4509 198.081 30.2948 199.07 31.3716C200.06 32.4484 200.816 33.6853 201.34 35.0823C201.864 36.4501 202.126 37.9343 202.126 39.535C202.126 39.9424 202.097 40.3644 202.039 40.801C202.009 41.2375 201.937 41.6159 201.82 41.936H183.485V37.5706H198.59L195.883 39.6223C196.145 38.2836 196.072 37.0904 195.665 36.0427C195.287 34.995 194.646 34.1655 193.744 33.5544C192.871 32.9432 191.809 32.6376 190.557 32.6376C189.364 32.6376 188.302 32.9432 187.371 33.5544C186.439 34.1364 185.726 35.0095 185.232 36.1736C184.766 37.3086 184.591 38.691 184.708 40.3208C184.591 41.7759 184.781 43.071 185.275 44.206C185.799 45.3119 186.556 46.1705 187.545 46.7816C188.564 47.3928 189.728 47.6984 191.038 47.6984C192.347 47.6984 193.453 47.4219 194.355 46.8689C195.287 46.316 196.014 45.5738 196.538 44.6426L201.165 46.9126C200.7 48.0476 199.972 49.0516 198.983 49.9247C197.993 50.7978 196.815 51.4817 195.447 51.9765C194.108 52.4712 192.624 52.7186 190.994 52.7186Z" fill="#fff"/></svg>
+    <div class="progress-wrap"><div class="progress-bar"><div class="progress-fill" id="progressFill" style="width:0%"></div></div></div>
+  </header>
+
+  <div class="steps-viewport">
+    <!-- Loading -->
+    <div class="step active" id="stepLoading">
+      <div class="loading"><div class="spinner"></div><p>Cargando encuesta...</p></div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ===== CONFIGURACIÓN =====
+const SCRIPT_URL = 'TU_APPS_SCRIPT_URL_AQUI';
+
+let questions = [];
+let answers = {};
+let currentStep = 0; // 0=welcome, 1..N=questions, N+1=submitting, N+2=thankyou
+let npsScore = null;
+let totalSteps = 0;
+let empresaToken = null;
+let empresaNombre = null;
+
+// --- Init ---
+async function init() {
+  // Check for ?empresa=TOKEN in URL
+  const params = new URLSearchParams(window.location.search);
+  empresaToken = params.get('empresa') || null;
+
+  // If token present, resolve empresa name
+  if (empresaToken) {
+    try {
+      const tr = await fetch(SCRIPT_URL + '?action=empresa_token&token=' + encodeURIComponent(empresaToken));
+      const td = await tr.json();
+      if (td.empresa) {
+        empresaNombre = td.empresa;
+        answers['empresa'] = empresaNombre;
+        answers['empresa_id'] = td.id || '';
+      }
+    } catch (e) { /* token lookup failed, user will type manually */ }
+  }
+
+  try {
+    const r = await fetch(SCRIPT_URL + '?action=config');
+    const data = await r.json();
+    questions = data.filter(q => q.activa).sort((a, b) => a.orden - b.orden);
+  } catch (e) {
+    questions = [
+      {id:'empresa',tipo:'text',texto:'¿De qué empresa sos?',opciones:'',requerida:true,orden:1},
+      {id:'nps',tipo:'nps',texto:'Del 1 al 10, ¿qué tan probable es que recomiendes Lebane a un colega o conocido?',opciones:'',requerida:true,orden:2},
+      {id:'nps_followup',tipo:'nps_followup',texto:'',opciones:'Lamentamos escuchar eso. ¿Qué podríamos mejorar?|¿Qué nos falta para ganarnos un 9 o 10?|¡Genial! ¿Qué es lo que más valorás de Lebane?',requerida:false,orden:3},
+    ];
+  }
+
+  // If empresa resolved via token, skip the empresa question
+  if (empresaNombre) {
+    questions = questions.filter(q => q.id !== 'empresa');
+  }
+
+  totalSteps = questions.length;
+  buildSteps();
+  showStep(0);
+}
+
+// --- Build steps ---
+function buildSteps() {
+  const viewport = document.querySelector('.steps-viewport');
+  viewport.innerHTML = '';
+
+  // Welcome
+  const welcome = el('div', {class:'step', id:'step-welcome'});
+  welcome.innerHTML = `<div class="card welcome">
+    <svg viewBox="0 0 214 68" xmlns="http://www.w3.org/2000/svg" style="height:36px"><rect x="26.7129" y="17.9668" width="22.6949" height="9.4562" fill="#296BFE"/><rect x="26.7129" y="31.2056" width="22.6949" height="9.4562" fill="#296BFE"/><rect x="22.9307" y="44.4441" width="26.4774" height="9.4562" fill="#296BFE"/><rect x="22.9307" y="17.9668" width="35.9336" height="9.4562" transform="rotate(90 22.9307 17.9668)" fill="#296BFE"/><path d="M58.3916 52.1948V19.6724H64.3286V46.9563H78.2543V52.1948H58.3916Z" fill="#181B21"/><path d="M91.3455 52.7187C88.9009 52.7187 86.7618 52.1657 84.9283 51.0598C83.0948 49.9539 81.6688 48.4551 80.6502 46.5634C79.6316 44.6717 79.1223 42.5763 79.1223 40.2772C79.1223 37.8908 79.6316 35.7808 80.6502 33.9473C81.6979 32.0847 83.1094 30.615 84.8847 29.5382C86.689 28.4614 88.6971 27.923 90.909 27.923C92.7715 27.923 94.4013 28.2286 95.7982 28.8398C97.2243 29.4509 98.432 30.2949 99.4215 31.3717C100.411 32.4485 101.168 33.6854 101.692 35.0823C102.215 36.4502 102.477 37.9344 102.477 39.5351C102.477 39.9425 102.448 40.3645 102.39 40.801C102.361 41.2376 102.288 41.6159 102.172 41.936H83.837V37.5706H98.9413L96.2348 39.6224C96.4967 38.2836 96.4239 37.0904 96.0165 36.0427C95.6382 34.995 94.9979 34.1656 94.0957 33.5544C93.2226 32.9433 92.1604 32.6377 90.909 32.6377C89.7157 32.6377 88.6535 32.9433 87.7222 33.5544C86.7909 34.1365 86.0779 35.0096 85.5831 36.1737C85.1175 37.3087 84.9429 38.6911 85.0593 40.3208C84.9429 41.776 85.132 43.0711 85.6268 44.2061C86.1506 45.312 86.9073 46.1705 87.8968 46.7817C88.9154 47.3928 90.0795 47.6984 91.3892 47.6984C92.6988 47.6984 93.8047 47.4219 94.7069 46.869C95.6382 46.316 96.3657 45.5739 96.8896 44.6426L101.517 46.9126C101.051 48.0477 100.324 49.0517 99.3342 49.9248C98.3447 50.7979 97.1661 51.4818 95.7982 51.9765C94.4595 52.4713 92.9753 52.7187 91.3455 52.7187Z" fill="#181B21"/><path d="M117.43 52.7186C115.713 52.7186 114.127 52.3839 112.672 51.7145C111.246 51.0161 110.111 50.0266 109.267 48.7461L109.835 47.611V52.1947H104.465V19.1484H110.184V33.1615L109.311 31.9828C110.126 30.7023 111.232 29.7128 112.628 29.0143C114.025 28.2867 115.641 27.923 117.474 27.923C119.715 27.923 121.738 28.4759 123.542 29.5818C125.346 30.6877 126.772 32.172 127.82 34.0346C128.897 35.8971 129.435 37.9925 129.435 40.3208C129.435 42.6199 128.912 44.7153 127.864 46.607C126.816 48.4987 125.39 49.9975 123.586 51.1034C121.781 52.1802 119.73 52.7186 117.43 52.7186ZM116.776 47.4801C118.085 47.4801 119.249 47.1745 120.268 46.5633C121.287 45.9522 122.072 45.1082 122.625 44.0314C123.207 42.9546 123.498 41.7177 123.498 40.3208C123.498 38.9238 123.207 37.7015 122.625 36.6538C122.072 35.577 121.287 34.733 120.268 34.1219C119.249 33.4816 118.085 33.1615 116.776 33.1615C115.524 33.1615 114.389 33.4671 113.371 34.0782C112.381 34.6894 111.595 35.5479 111.013 36.6538C110.46 37.7306 110.184 38.9529 110.184 40.3208C110.184 41.7177 110.46 42.9546 111.013 44.0314C111.595 45.1082 112.381 45.9522 113.371 46.5633C114.389 47.1745 115.524 47.4801 116.776 47.4801Z" fill="#181B21"/><path d="M138.551 52.7186C136.892 52.7186 135.452 52.4421 134.229 51.8892C133.007 51.3362 132.061 50.5504 131.392 49.5318C130.722 48.4841 130.388 47.2764 130.388 45.9085C130.388 44.5989 130.679 43.4348 131.261 42.4162C131.843 41.3685 132.745 40.4954 133.967 39.7969C135.19 39.0985 136.732 38.6037 138.595 38.3127L146.365 37.0467V41.4121L139.686 42.5471C138.551 42.7509 137.707 43.1147 137.154 43.6385C136.601 44.1624 136.325 44.8463 136.325 45.6903C136.325 46.5051 136.63 47.16 137.241 47.6547C137.882 48.1203 138.667 48.3532 139.599 48.3532C140.792 48.3532 141.84 48.1058 142.742 47.611C143.673 47.0872 144.386 46.3742 144.881 45.472C145.405 44.5698 145.667 43.5803 145.667 42.5035V36.3919C145.667 35.3733 145.259 34.5293 144.444 33.8599C143.659 33.1615 142.611 32.8122 141.301 32.8122C140.079 32.8122 138.988 33.1469 138.027 33.8163C137.096 34.4565 136.412 35.3151 135.975 36.3919L131.304 34.1219C131.77 32.8704 132.498 31.7936 133.487 30.8914C134.506 29.9602 135.699 29.2326 137.067 28.7087C138.435 28.1849 139.919 27.923 141.519 27.923C143.469 27.923 145.186 28.2867 146.671 29.0143C148.155 29.7128 149.304 30.7023 150.119 31.9828C150.963 33.2342 151.385 34.7039 151.385 36.3919V52.1947H145.972V48.1349L147.195 48.0476C146.583 49.0662 145.856 49.9247 145.012 50.6232C144.168 51.2926 143.207 51.8164 142.131 52.1947C141.054 52.544 139.861 52.7186 138.551 52.7186Z" fill="#181B21"/><path d="M155.643 52.1947V28.4468H161.013V33.1178L160.576 32.2884C161.129 30.8623 162.031 29.7855 163.283 29.058C164.563 28.3013 166.047 27.923 167.735 27.923C169.482 27.923 171.024 28.3013 172.363 29.058C173.731 29.8146 174.793 30.8769 175.549 32.2447C176.306 33.5835 176.685 35.1405 176.685 36.9157V52.1947H170.966V38.269C170.966 37.2213 170.762 36.3191 170.355 35.5625C169.947 34.8058 169.38 34.2237 168.652 33.8163C167.954 33.3797 167.124 33.1615 166.164 33.1615C165.233 33.1615 164.403 33.3797 163.676 33.8163C162.948 34.2237 162.38 34.8058 161.973 35.5625C161.566 36.3191 161.362 37.2213 161.362 38.269V52.1947H155.643Z" fill="#181B21"/><path d="M190.994 52.7186C188.549 52.7186 186.41 52.1656 184.577 51.0597C182.743 49.9538 181.317 48.455 180.299 46.5633C179.28 44.6717 178.771 42.5762 178.771 40.2771C178.771 37.8907 179.28 35.7807 180.299 33.9472C181.346 32.0847 182.758 30.615 184.533 29.5382C186.338 28.4614 188.346 27.923 190.557 27.923C192.42 27.923 194.05 28.2285 195.447 28.8397C196.873 29.4509 198.081 30.2948 199.07 31.3716C200.06 32.4484 200.816 33.6853 201.34 35.0823C201.864 36.4501 202.126 37.9343 202.126 39.535C202.126 39.9424 202.097 40.3644 202.039 40.801C202.009 41.2375 201.937 41.6159 201.82 41.936H183.485V37.5706H198.59L195.883 39.6223C196.145 38.2836 196.072 37.0904 195.665 36.0427C195.287 34.995 194.646 34.1655 193.744 33.5544C192.871 32.9432 191.809 32.6376 190.557 32.6376C189.364 32.6376 188.302 32.9432 187.371 33.5544C186.439 34.1364 185.726 35.0095 185.232 36.1736C184.766 37.3086 184.591 38.691 184.708 40.3208C184.591 41.7759 184.781 43.071 185.275 44.206C185.799 45.3119 186.556 46.1705 187.545 46.7816C188.564 47.3928 189.728 47.6984 191.038 47.6984C192.347 47.6984 193.453 47.4219 194.355 46.8689C195.287 46.316 196.014 45.5738 196.538 44.6426L201.165 46.9126C200.7 48.0476 199.972 49.0516 198.983 49.9247C197.993 50.7978 196.815 51.4817 195.447 51.9765C194.108 52.4712 192.624 52.7186 190.994 52.7186Z" fill="#181B21"/></svg>
+    <h1>Encuesta de satisfacción</h1>
+    <p>${empresaNombre ? 'Hola <strong>' + empresaNombre + '</strong>! Q' : 'Q'}ueremos conocer tu experiencia con Lebane. Son solo unas preguntas y nos ayudan muchísimo a mejorar.</p>
+    <button class="btn btn-primary" onclick="showStep(1)" style="max-width:240px;margin:0 auto;display:block">Comenzar</button>
+  </div>`;
+  viewport.appendChild(welcome);
+
+  // Question steps
+  questions.forEach((q, i) => {
+    const step = el('div', {class:'step', id:'step-' + i});
+    const card = el('div', {class:'card'});
+    card.innerHTML = renderQuestion(q);
+    // Nav
+    const nav = el('div', {class:'nav-row'});
+    if (i > 0) nav.innerHTML += `<button class="btn btn-back" onclick="showStep(${i})">← Atrás</button>`;
+    const isLast = i === questions.length - 1;
+    nav.innerHTML += `<button class="btn btn-primary" id="nextBtn${i}" onclick="${isLast ? 'submitSurvey()' : 'showStep(' + (i + 2) + ')'}">${isLast ? 'Enviar' : 'Siguiente'}</button>`;
+    card.appendChild(nav);
+    step.appendChild(card);
+    viewport.appendChild(step);
+  });
+
+  // Thank you
+  const thanks = el('div', {class:'step', id:'step-thanks'});
+  thanks.innerHTML = `<div class="card thankyou">
+    <div class="emoji">🎉</div>
+    <h2>¡Gracias por tu respuesta!</h2>
+    <p>Tu feedback nos ayuda a seguir mejorando Lebane para vos y tu equipo.</p>
+  </div>`;
+  viewport.appendChild(thanks);
+}
+
+// --- Render question by type ---
+function renderQuestion(q) {
+  const reqMark = q.requerida ? '<span class="req">*</span>' : '';
+  switch (q.tipo) {
+    case 'nps': return renderNPS(q, reqMark);
+    case 'nps_followup': return renderFollowup(q);
+    case 'text': return `<h2>${q.texto}${reqMark}</h2><div class="sub">${q.requerida ? '' : 'Opcional'}</div>
+      <div class="field"><input type="text" id="input-${q.id}" oninput="answers['${q.id}']=this.value" placeholder="Tu respuesta"></div>`;
+    case 'email': return `<h2>${q.texto}${reqMark}</h2><div class="sub"></div>
+      <div class="field"><input type="email" id="input-${q.id}" oninput="answers['${q.id}']=this.value" placeholder="correo@empresa.com"></div>`;
+    case 'textarea': return `<h2>${q.texto}${reqMark}</h2><div class="sub">${q.requerida ? '' : 'Opcional'}</div>
+      <div class="field"><textarea id="input-${q.id}" oninput="answers['${q.id}']=this.value" rows="3" placeholder="Tu respuesta"></textarea></div>`;
+    case 'single': return renderSingle(q, reqMark);
+    case 'multi': return renderMulti(q, reqMark);
+    default: return `<h2>${q.texto}</h2>`;
+  }
+}
+
+function renderNPS(q, req) {
+  let btns = '';
+  for (let n = 1; n <= 10; n++) {
+    btns += `<button class="nps-btn c${n}" data-n="${n}" onclick="selectNPS(${n})">${n}</button>`;
+  }
+  return `<h2>${q.texto}${req}</h2>
+    <div class="nps-grid">${btns}</div>
+    <div class="nps-labels"><span>Nada probable</span><span>Muy probable</span></div>`;
+}
+
+function renderFollowup(q) {
+  const parts = (q.opciones || '').split('|');
+  return `<h2 id="followup-title"></h2>
+    <div class="sub" id="followup-sub"></div>
+    <div class="field"><textarea id="input-${q.id}" oninput="answers['${q.id}']=this.value" rows="3" placeholder="Tu respuesta"></textarea></div>`;
+}
+
+function renderSingle(q, req) {
+  const opts = (q.opciones || '').split('|').filter(Boolean);
+  let html = `<h2>${q.texto}${req}</h2><div class="sub"></div><div class="options">`;
+  opts.forEach((o, i) => {
+    html += `<div class="opt" onclick="selectSingle('${q.id}',${i},this)"><input type="radio" name="${q.id}" value="${o}"><div class="check"></div><span>${o}</span></div>`;
+  });
+  return html + '</div>';
+}
+
+function renderMulti(q, req) {
+  const opts = (q.opciones || '').split('|').filter(Boolean);
+  let html = `<h2>${q.texto}${req}</h2><div class="sub">Podés elegir más de una</div><div class="options">`;
+  opts.forEach((o, i) => {
+    html += `<div class="opt multi" onclick="toggleMulti('${q.id}',${i},this)"><input type="checkbox" value="${o}"><div class="check"></div><span>${o}</span></div>`;
+  });
+  return html + '</div>';
+}
+
+// --- Interactions ---
+function selectNPS(n) {
+  npsScore = n;
+  answers['nps'] = n;
+  document.querySelectorAll('.nps-btn').forEach(b => b.classList.toggle('selected', +b.dataset.n === n));
+  // Update follow-up text if exists
+  updateFollowup();
+}
+
+function updateFollowup() {
+  const fq = questions.find(q => q.tipo === 'nps_followup');
+  if (!fq) return;
+  const parts = (fq.opciones || '').split('|');
+  const titleEl = document.getElementById('followup-title');
+  const subEl = document.getElementById('followup-sub');
+  if (!titleEl) return;
+  if (!npsScore) { titleEl.textContent = 'Contanos más...'; return; }
+  if (npsScore <= 6) { titleEl.textContent = parts[0] || '¿Qué podríamos mejorar?'; subEl.textContent = 'Tu opinión nos ayuda a mejorar'; }
+  else if (npsScore <= 8) { titleEl.textContent = parts[1] || '¿Qué nos falta para un 9 o 10?'; subEl.textContent = 'Estamos cerca, ayudanos a llegar'; }
+  else { titleEl.textContent = parts[2] || '¿Qué es lo que más valorás?'; subEl.textContent = '¡Nos alegra mucho!'; }
+}
+
+function selectSingle(qid, idx, el) {
+  const opts = el.parentElement.querySelectorAll('.opt');
+  opts.forEach(o => o.classList.remove('selected'));
+  el.classList.add('selected');
+  answers[qid] = el.querySelector('span').textContent;
+}
+
+function toggleMulti(qid, idx, elem) {
+  elem.classList.toggle('selected');
+  const selected = [...elem.parentElement.querySelectorAll('.opt.selected')].map(o => o.querySelector('span').textContent);
+  answers[qid] = selected.join(', ');
+}
+
+// --- Navigation ---
+function showStep(n) {
+  // n: 0=welcome, 1..N=question index+1, N+1=thanks
+  currentStep = n;
+  document.querySelectorAll('.step').forEach(s => s.classList.remove('active'));
+  if (n === 0) {
+    document.getElementById('step-welcome').classList.add('active');
+    updateProgress(0);
+  } else if (n > questions.length) {
+    document.getElementById('step-thanks').classList.add('active');
+    updateProgress(100);
+  } else {
+    const qi = n - 1;
+    // Validate previous step
+    if (qi > 0) {
+      const prevQ = questions[qi - 1];
+      if (prevQ.requerida && !answers[prevQ.id]) {
+        // Show validation on previous step
+        currentStep = n - 1;
+        return;
+      }
+    }
+    document.getElementById('step-' + qi).classList.add('active');
+    updateProgress(Math.round((n / (questions.length + 1)) * 100));
+    // If this is the follow-up, update its text
+    if (questions[qi].tipo === 'nps_followup') updateFollowup();
+  }
+}
+
+function updateProgress(pct) {
+  document.getElementById('progressFill').style.width = pct + '%';
+}
+
+// --- Submit ---
+async function submitSurvey() {
+  // Validate last question
+  const lastQ = questions[questions.length - 1];
+  if (lastQ.requerida && !answers[lastQ.id]) return;
+
+  // Disable button
+  const btn = document.querySelector('.step.active .btn-primary');
+  if (btn) { btn.disabled = true; btn.textContent = 'Enviando...'; }
+
+  const payload = {
+    action: 'submit',
+    timestamp: new Date().toLocaleString('es-AR', {timeZone:'America/Argentina/Buenos_Aires'}),
+    answers: answers,
+    questionIds: questions.map(q => q.id),
+    empresa_token: empresaToken || '',
+    empresa_id: answers['empresa_id'] || ''
+  };
+
+  try {
+    await fetch(SCRIPT_URL, {
+      method: 'POST',
+      headers: {'Content-Type': 'text/plain'},
+      body: JSON.stringify(payload)
+    });
+  } catch (e) {
+    // Silent fail — data might have been saved
+  }
+  showStep(questions.length + 1);
+}
+
+// --- Helpers ---
+function el(tag, attrs) {
+  const e = document.createElement(tag);
+  if (attrs) Object.entries(attrs).forEach(([k,v]) => e.setAttribute(k, v));
+  return e;
+}
+
+// --- Start ---
+init();
+</script>
+</body>
+</html>
