@@ -290,6 +290,9 @@ tr:hover td{background:var(--blue-light)}
             </div>
             <div class="filter-row">
               <input type="text" id="filterEmpresa" placeholder="Filtrar empresa..." oninput="renderRespTable()">
+              <select id="filterEtapa" onchange="renderRespTable()">
+                <option value="">Todas las etapas</option>
+              </select>
               <select id="filterNPS" onchange="renderRespTable()">
                 <option value="">Todos</option>
                 <option value="promoter">Promotores (9-10)</option>
@@ -467,6 +470,7 @@ async function loadEmpresas() {
   document.getElementById('empLoading').style.display = 'none';
   document.getElementById('empTableWrap').style.display = '';
   renderEmpresas();
+  populateEtapaFilter();
 }
 
 function renderEmpresas() {
@@ -705,6 +709,15 @@ async function loadResponses() {
   document.getElementById('respLoading').style.display = 'none';
   document.getElementById('respContent').style.display = '';
   renderDashboard();
+  populateEtapaFilter();
+}
+
+function populateEtapaFilter() {
+  const sel = document.getElementById('filterEtapa');
+  const current = sel.value;
+  const etapas = [...new Set(empresas.map(e => e.etapa).filter(Boolean))].sort();
+  sel.innerHTML = '<option value="">Todas las etapas</option>' + etapas.map(et => `<option value="${et}">${et}</option>`).join('');
+  sel.value = current;
 }
 
 function renderDashboard() {
@@ -763,11 +776,16 @@ function renderScoreDist(vals) {
 function renderRespTable() {
   const empresaFilter = document.getElementById('filterEmpresa').value.toLowerCase();
   const npsFilter = document.getElementById('filterNPS').value;
+  const etapaFilter = document.getElementById('filterEtapa').value;
   const npsKey = responses.length && Object.keys(responses[0]).find(k => k === 'nps' || k.includes('nps')) || 'nps';
 
   let filtered = responses.filter(r => {
     const emp = String(r.empresa || '').toLowerCase();
     if (empresaFilter && !emp.includes(empresaFilter)) return false;
+    if (etapaFilter) {
+      const empMatch = empresas.find(e => (e.empresa || '').toLowerCase() === emp);
+      if (!empMatch || empMatch.etapa !== etapaFilter) return false;
+    }
     const n = +r[npsKey];
     if (npsFilter === 'promoter' && n < 9) return false;
     if (npsFilter === 'passive' && (n < 7 || n > 8)) return false;
