@@ -137,12 +137,14 @@ let npsScore = null;
 let totalSteps = 0;
 let empresaToken = null;
 let empresaNombre = null;
+let isPreview = false;
 
 // --- Init ---
 async function init() {
   // Check for ?empresa=TOKEN in URL
   const params = new URLSearchParams(window.location.search);
   empresaToken = params.get('empresa') || null;
+  isPreview = params.get('preview') === '1';
 
   // If token present, resolve empresa name
   if (empresaToken) {
@@ -350,13 +352,20 @@ async function submitSurvey() {
   const btn = document.querySelector('.step.active .btn-primary');
   if (btn) { btn.disabled = true; btn.textContent = 'Enviando...'; }
 
+  // In preview mode, skip submission and go straight to thank you
+  if (isPreview) {
+    showStep(questions.length + 1);
+    return;
+  }
+
   const payload = {
     action: 'submit',
     timestamp: new Date().toLocaleString('es-AR', {timeZone:'America/Argentina/Buenos_Aires'}),
     answers: answers,
     questionIds: questions.map(q => q.id),
     empresa_token: empresaToken || '',
-    empresa_id: answers['empresa_id'] || ''
+    empresa_id: answers['empresa_id'] || '',
+    empresa_nombre: empresaNombre || ''
   };
 
   try {
