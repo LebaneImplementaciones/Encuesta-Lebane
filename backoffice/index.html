@@ -161,6 +161,12 @@ tr:hover td{background:var(--blue-light)}
 /* Copy button */
 .copy-btn{padding:4px 10px;border:1px solid #e2e8f0;border-radius:6px;background:var(--white);cursor:pointer;font-size:.75rem;color:var(--muted)}
 .copy-btn:hover{border-color:var(--blue);color:var(--blue)}
+.btn-outline{background:var(--white);color:var(--muted);border:1px solid #e2e8f0}
+.btn-outline:hover{border-color:var(--blue);color:var(--blue)}
+.edit-btn{padding:4px 10px;border:1px solid #e2e8f0;border-radius:6px;background:var(--white);cursor:pointer;font-size:.75rem;color:var(--muted)}
+.edit-btn:hover{border-color:var(--blue);color:var(--blue)}
+.del-btn{padding:4px 10px;border:1px solid #e2e8f0;border-radius:6px;background:var(--white);cursor:pointer;font-size:.75rem;color:#dc2626}
+.del-btn:hover{border-color:#dc2626;background:#fee2e2}
 
 @media(max-width:768px){
   .charts{grid-template-columns:1fr}
@@ -203,10 +209,30 @@ tr:hover td{background:var(--blue-light)}
 
     <!-- ===== DATOS ===== -->
     <div class="panel active" id="panel-datos">
-      <div class="upload-area" id="uploadArea" onclick="document.getElementById('csvFile').click()">
-        <input type="file" id="csvFile" accept=".csv,.txt" onchange="handleCSV(this.files[0])">
-        <h4>Subir CSV de empresas</h4>
-        <p>Formato: Empresa, Emails (separados por coma)</p>
+      <div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:16px">
+        <div class="upload-area" id="uploadArea" onclick="document.getElementById('csvFile').click()" style="flex:1;min-width:200px;margin:0">
+          <input type="file" id="csvFile" accept=".csv,.txt" onchange="handleCSV(this.files[0])">
+          <h4>Subir CSV de empresas</h4>
+          <p>Formato: Empresa; Emails (separados por coma)</p>
+        </div>
+        <div class="upload-area" onclick="showAddEmpresa()" style="flex:1;min-width:200px;margin:0;cursor:pointer">
+          <h4>➕ Agregar empresa individual</h4>
+          <p>Cargar una empresa manualmente</p>
+        </div>
+      </div>
+      <!-- Modal agregar/editar empresa -->
+      <div id="empModal" style="display:none;background:var(--bg);border:1px solid #e2e8f0;border-radius:var(--radius);padding:20px;margin-bottom:16px">
+        <h4 id="empModalTitle" style="margin-bottom:12px">Agregar empresa</h4>
+        <input type="hidden" id="empEditId">
+        <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:end">
+          <div style="flex:1;min-width:160px"><label style="font-size:.8rem;color:var(--muted)">Empresa</label><input type="text" id="empNombre" placeholder="Nombre de la empresa" style="width:100%;padding:8px 12px;border:1px solid #e2e8f0;border-radius:6px;font-size:.9rem"></div>
+          <div style="flex:1;min-width:200px"><label style="font-size:.8rem;color:var(--muted)">Email principal</label><input type="email" id="empEmailPrincipal" placeholder="email@empresa.com" style="width:100%;padding:8px 12px;border:1px solid #e2e8f0;border-radius:6px;font-size:.9rem"></div>
+          <div style="flex:1;min-width:200px"><label style="font-size:.8rem;color:var(--muted)">Emails CC (separados por coma)</label><input type="text" id="empEmailsCC" placeholder="cc1@empresa.com, cc2@empresa.com" style="width:100%;padding:8px 12px;border:1px solid #e2e8f0;border-radius:6px;font-size:.9rem"></div>
+          <div style="display:flex;gap:8px">
+            <button class="btn" onclick="saveEmpresa()">Guardar</button>
+            <button class="btn btn-outline" onclick="hideEmpModal()">Cancelar</button>
+          </div>
+        </div>
       </div>
       <div id="csvPreview" style="display:none">
         <div class="table-header"><h3>Vista previa del CSV</h3><button class="btn" id="btnUpload" onclick="uploadCSV()">Cargar al sistema</button></div>
@@ -216,7 +242,7 @@ tr:hover td{background:var(--blue-light)}
         <div class="table-wrap">
           <div class="table-header"><h3 id="empTitle">Empresas cargadas</h3><div class="filter-row"><input type="text" id="filterEmp" placeholder="Buscar empresa..." oninput="renderEmpresas()"></div></div>
           <div id="empLoading" class="loading"><div class="spinner"></div>Cargando...</div>
-          <div class="table-scroll" id="empTableWrap" style="display:none"><table><thead><tr><th>ID</th><th>Empresa</th><th>Email principal</th><th>Emails CC</th><th>Token</th></tr></thead><tbody id="empBody"></tbody></table></div>
+          <div class="table-scroll" id="empTableWrap" style="display:none"><table><thead><tr><th>ID</th><th>Empresa</th><th>Email principal</th><th>Emails CC</th><th>Token</th><th>Acciones</th></tr></thead><tbody id="empBody"></tbody></table></div>
         </div>
       </div>
     </div>
@@ -343,8 +369,8 @@ tr:hover td{background:var(--blue-light)}
 
 <script>
 // ===== CONFIG =====
-const SCRIPT_URL = 'https://script.google.com/a/macros/lebane.app/s/AKfycbx--Gc2SLoYSJWA0vGksn46OPQ_LiiXvqEqO8zqGO2zc17WIbjL9SB-rqt3SS396wp-EQ/exec';
-const SURVEY_BASE_URL = 'https://lebane-encuestanps.vercel.app/';
+const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbx--Gc2SLoYSJWA0vGksn46OPQ_LiiXvqEqO8zqGO2zc17WIbjL9SB-rqt3SS396wp-EQ/exec';
+const SURVEY_BASE_URL = 'https://lebane-npsencuesta.vercel.app/';
 const PASSWORD = 'lebane2024';
 
 let empresas = [];
@@ -423,7 +449,8 @@ function renderEmpresas() {
     <td>${e.id}</td><td>${e.empresa}</td><td>${e.email_principal}</td>
     <td title="${e.emails_cc}">${e.emails_cc || '—'}</td>
     <td><button class="copy-btn" onclick="copyLink('${e.token}')">Copiar link</button></td>
-  </tr>`).join('') || '<tr><td colspan="5" style="text-align:center;padding:20px;color:var(--muted)">Sin empresas</td></tr>';
+    <td><button class="edit-btn" onclick="editEmpresa(${e.id})">✏️</button> <button class="del-btn" onclick="deleteEmpresa(${e.id})">🗑️</button></td>
+  </tr>`).join('') || '<tr><td colspan="6" style="text-align:center;padding:20px;color:var(--muted)">Sin empresas</td></tr>';
 }
 
 function copyLink(token) {
@@ -436,15 +463,19 @@ function handleCSV(file) {
   if (!file) return;
   const reader = new FileReader();
   reader.onload = function(e) {
-    const lines = e.target.result.split('\n').map(l => l.trim()).filter(Boolean);
+    const text = e.target.result;
+    // Auto-detect separator: if more semicolons than commas in first line, use ;
+    const lines = text.split('\n').map(l => l.trim()).filter(Boolean);
+    const firstLine = lines[0] || '';
+    const sep = (firstLine.split(';').length > firstLine.split(',').length) ? ';' : ',';
     csvData = [];
     // Skip header if present
     const start = /^empresa/i.test(lines[0]) ? 1 : 0;
     for (let i = start; i < lines.length; i++) {
-      const firstComma = lines[i].indexOf(',');
-      if (firstComma < 0) continue;
-      const empresa = lines[i].substring(0, firstComma).trim().replace(/^"|"$/g, '');
-      const emails = lines[i].substring(firstComma + 1).trim().replace(/^"|"$/g, '');
+      const firstSep = lines[i].indexOf(sep);
+      if (firstSep < 0) continue;
+      const empresa = lines[i].substring(0, firstSep).trim().replace(/^"|"$/g, '');
+      const emails = lines[i].substring(firstSep + 1).trim().replace(/^"|"$/g, '');
       if (empresa && emails) csvData.push({empresa, emails});
     }
     renderCSVPreview();
@@ -484,6 +515,63 @@ const uploadArea = document.getElementById('uploadArea');
 uploadArea.addEventListener('dragover', e => { e.preventDefault(); uploadArea.classList.add('dragover'); });
 uploadArea.addEventListener('dragleave', () => uploadArea.classList.remove('dragover'));
 uploadArea.addEventListener('drop', e => { e.preventDefault(); uploadArea.classList.remove('dragover'); if (e.dataTransfer.files[0]) handleCSV(e.dataTransfer.files[0]); });
+
+// ===== AGREGAR / EDITAR EMPRESA =====
+function showAddEmpresa() {
+  document.getElementById('empModal').style.display = '';
+  document.getElementById('empModalTitle').textContent = 'Agregar empresa';
+  document.getElementById('empEditId').value = '';
+  document.getElementById('empNombre').value = '';
+  document.getElementById('empEmailPrincipal').value = '';
+  document.getElementById('empEmailsCC').value = '';
+  document.getElementById('empNombre').focus();
+}
+
+function editEmpresa(id) {
+  const emp = empresas.find(e => e.id == id);
+  if (!emp) return;
+  document.getElementById('empModal').style.display = '';
+  document.getElementById('empModalTitle').textContent = 'Editar empresa';
+  document.getElementById('empEditId').value = id;
+  document.getElementById('empNombre').value = emp.empresa;
+  document.getElementById('empEmailPrincipal').value = emp.email_principal;
+  document.getElementById('empEmailsCC').value = emp.emails_cc || '';
+  document.getElementById('empNombre').focus();
+}
+
+function hideEmpModal() {
+  document.getElementById('empModal').style.display = 'none';
+}
+
+async function saveEmpresa() {
+  const nombre = document.getElementById('empNombre').value.trim();
+  const emailPrincipal = document.getElementById('empEmailPrincipal').value.trim();
+  const emailsCC = document.getElementById('empEmailsCC').value.trim();
+  if (!nombre || !emailPrincipal) { showToast('⚠️ Empresa y email principal son obligatorios'); return; }
+  const editId = document.getElementById('empEditId').value;
+  try {
+    if (editId) {
+      await api(null, 'POST', {action: 'update_empresa', id: Number(editId), empresa: nombre, email_principal: emailPrincipal, emails_cc: emailsCC});
+      showToast('✅ Empresa actualizada');
+    } else {
+      const emails = emailPrincipal + (emailsCC ? ',' + emailsCC : '');
+      await api(null, 'POST', {action: 'upload_csv', data: [{empresa: nombre, emails}]});
+      showToast('✅ Empresa agregada');
+    }
+    hideEmpModal();
+    loadEmpresas();
+  } catch(e) { showToast('❌ Error: ' + e.message); }
+}
+
+async function deleteEmpresa(id) {
+  const emp = empresas.find(e => e.id == id);
+  if (!emp || !confirm(`¿Eliminar "${emp.empresa}"?`)) return;
+  try {
+    await api(null, 'POST', {action: 'delete_empresa', id});
+    showToast('✅ Empresa eliminada');
+    loadEmpresas();
+  } catch(e) { showToast('❌ Error: ' + e.message); }
+}
 
 // ===== ENVÍOS TAB =====
 async function loadLog() {
