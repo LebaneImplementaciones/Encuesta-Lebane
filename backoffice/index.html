@@ -775,8 +775,8 @@ function renderRespTable() {
     return true;
   });
 
-  document.getElementById('tableHead').innerHTML = '<tr><th>Fecha</th><th>Empresa</th><th>NPS</th><th>Categoría</th></tr>';
-  document.getElementById('tableBody').innerHTML = filtered.map(r => {
+  document.getElementById('tableHead').innerHTML = '<tr><th>Fecha</th><th>Empresa</th><th>NPS</th><th>Categoría</th><th></th></tr>';
+  document.getElementById('tableBody').innerHTML = filtered.map((r, idx) => {
     const nps = +r[npsKey] || 0;
     const cat = nps >= 9 ? 'p' : nps >= 7 ? 'n' : 'd';
     const catLabel = nps >= 9 ? 'Promotor' : nps >= 7 ? 'Pasivo' : 'Detractor';
@@ -785,8 +785,50 @@ function renderRespTable() {
       <td>${r.empresa || '—'}</td>
       <td><span class="nps-badge ${cat}">${nps}</span></td>
       <td>${catLabel}</td>
+      <td><button class="btn btn-outline" style="padding:4px 10px;font-size:.78rem" onclick="showRespDetail(${idx})">Ver</button></td>
     </tr>`;
-  }).join('') || '<tr><td colspan="4" style="text-align:center;padding:20px;color:var(--muted)">Sin respuestas</td></tr>';
+  }).join('') || '<tr><td colspan="5" style="text-align:center;padding:20px;color:var(--muted)">Sin respuestas</td></tr>';
+}
+
+function showRespDetail(idx) {
+  const npsKey = responses.length && Object.keys(responses[0]).find(k => k === 'nps' || k.includes('nps')) || 'nps';
+  // Apply same filters to get the right item
+  const empresaFilter = document.getElementById('filterEmpresa').value.toLowerCase();
+  const npsFilter = document.getElementById('filterNPS').value;
+  let filtered = responses.filter(r => {
+    const emp = String(r.empresa || '').toLowerCase();
+    if (empresaFilter && !emp.includes(empresaFilter)) return false;
+    const n = +r[npsKey];
+    if (npsFilter === 'promoter' && n < 9) return false;
+    if (npsFilter === 'passive' && (n < 7 || n > 8)) return false;
+    if (npsFilter === 'detractor' && n > 6) return false;
+    return true;
+  });
+  const r = filtered[idx];
+  if (!r) return;
+  const skip = new Set(['timestamp','empresa','empresa_id','empresa_token','empresa_nombre']);
+  const rows = Object.entries(r).filter(([k]) => !skip.has(k)).map(([k, v]) => {
+    const label = k.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+    return `<tr><td style="font-weight:600;white-space:nowrap;vertical-align:top;padding:6px 12px 6px 0;color:var(--muted)">${label}</td><td style="padding:6px 0">${v || '—'}</td></tr>`;
+  }).join('');
+  const nps = +r[npsKey] || 0;
+  const cat = nps >= 9 ? 'Promotor' : nps >= 7 ? 'Pasivo' : 'Detractor';
+  const overlay = document.createElement('div');
+  overlay.id = 'respDetailOverlay';
+  overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:1000;display:flex;align-items:center;justify-content:center';
+  overlay.onclick = e => { if (e.target === overlay) overlay.remove(); };
+  overlay.innerHTML = `<div style="background:#fff;border-radius:12px;padding:28px;max-width:560px;width:90%;max-height:80vh;overflow-y:auto;box-shadow:0 20px 60px rgba(0,0,0,.2)">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+      <h3 style="margin:0">${r.empresa || 'Sin empresa'}</h3>
+      <button onclick="this.closest('#respDetailOverlay').remove()" style="background:none;border:none;font-size:1.3rem;cursor:pointer">✕</button>
+    </div>
+    <div style="display:flex;gap:12px;margin-bottom:16px;font-size:.85rem;color:var(--muted)">
+      <span>📅 ${r.timestamp ? new Date(r.timestamp).toLocaleDateString('es-AR') : '—'}</span>
+      <span>⭐ NPS: ${nps} — ${cat}</span>
+    </div>
+    <table style="width:100%;border-collapse:collapse">${rows}</table>
+  </div>`;
+  document.body.appendChild(overlay);
 }
 
 // ===== PREGUNTAS TAB =====
