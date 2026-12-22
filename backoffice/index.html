@@ -154,6 +154,16 @@ tr:hover td{background:var(--blue-light)}
 .email-preview{background:#f1f5f9;border-radius:var(--radius);padding:20px;margin-top:16px}
 .email-preview iframe{width:100%;border:none;border-radius:8px;background:#fff;min-height:400px}
 
+/* Survey preview modal */
+.preview-modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:300;display:none;align-items:center;justify-content:center;padding:20px}
+.preview-modal-bg.show{display:flex}
+.preview-modal{background:var(--white);border-radius:var(--radius);width:100%;max-width:420px;height:85vh;display:flex;flex-direction:column;box-shadow:0 20px 60px rgba(0,0,0,.2);overflow:hidden}
+.preview-modal .preview-header{display:flex;align-items:center;justify-content:space-between;padding:16px 20px;border-bottom:1px solid #e2e8f0}
+.preview-modal .preview-header h3{font-size:1rem;display:flex;align-items:center;gap:8px}
+.preview-modal .preview-close{width:32px;height:32px;border:none;background:#f1f5f9;border-radius:8px;cursor:pointer;font-size:1.1rem;display:flex;align-items:center;justify-content:center;color:var(--muted)}
+.preview-modal .preview-close:hover{background:#e2e8f0;color:var(--dark)}
+.preview-modal iframe{flex:1;border:none;width:100%}
+
 /* Toast */
 .toast{position:fixed;bottom:24px;right:24px;background:var(--dark);color:#fff;padding:14px 24px;border-radius:8px;font-size:.9rem;z-index:200;transform:translateY(100px);opacity:0;transition:all .3s}
 .toast.show{transform:translateY(0);opacity:1}
@@ -295,7 +305,10 @@ tr:hover td{background:var(--blue-light)}
       <div id="pregContent" style="display:none">
         <div class="q-toolbar">
           <h3>Gestión de preguntas</h3>
-          <button class="btn" onclick="openModal()">+ Agregar pregunta</button>
+          <div style="display:flex;gap:8px">
+            <button class="btn btn-outline" onclick="previewSurvey()">👁 Previsualizar</button>
+            <button class="btn" onclick="openModal()">+ Agregar pregunta</button>
+          </div>
         </div>
         <div class="q-list" id="qList"></div>
       </div>
@@ -362,6 +375,17 @@ tr:hover td{background:var(--blue-light)}
 <div class="save-bar" id="saveBar">
   <span style="color:var(--muted);margin-right:12px">Hay cambios sin guardar</span>
   <button onclick="saveAllConfig()">Guardar cambios en Sheet</button>
+</div>
+
+<!-- Survey preview modal -->
+<div class="preview-modal-bg" id="previewModalBg" onclick="if(event.target===this)closePreview()">
+  <div class="preview-modal">
+    <div class="preview-header">
+      <h3>📱 Vista previa de la encuesta</h3>
+      <button class="preview-close" onclick="closePreview()">✕</button>
+    </div>
+    <iframe id="previewFrame" src="about:blank"></iframe>
+  </div>
 </div>
 
 <!-- Toast -->
@@ -815,6 +839,16 @@ function openModal(id) {
   modal.classList.add('show');
 }
 function closeModal() { document.getElementById('modalBg').classList.remove('show'); }
+
+function previewSurvey() {
+  const frame = document.getElementById('previewFrame');
+  frame.src = SURVEY_BASE_URL + '?preview=1&t=' + Date.now();
+  document.getElementById('previewModalBg').classList.add('show');
+}
+function closePreview() {
+  document.getElementById('previewModalBg').classList.remove('show');
+  document.getElementById('previewFrame').src = 'about:blank';
+}
 
 function saveQuestion() {
   const id=document.getElementById('editId').value;
