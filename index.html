@@ -358,11 +358,23 @@ async function submitSurvey() {
     return;
   }
 
+  // If empresa was not resolved via token, find it in the answered questions
+  if (!empresaNombre) {
+    const empresaQ = questions.find(q => q.id === 'empresa' || (q.texto && q.texto.toLowerCase().includes('empresa')));
+    if (empresaQ && answers[empresaQ.id]) {
+      empresaNombre = answers[empresaQ.id];
+    }
+  }
+
+  // Build questionIds excluding the empresa question so it doesn't create a duplicate column
+  const empresaQIds = questions.filter(q => q.id === 'empresa' || (q.texto && q.texto.toLowerCase().includes('empresa'))).map(q => q.id);
+  const filteredQuestionIds = questions.map(q => q.id).filter(id => !empresaQIds.includes(id));
+
   const payload = {
     action: 'submit',
     timestamp: new Date().toLocaleString('es-AR', {timeZone:'America/Argentina/Buenos_Aires'}),
     answers: answers,
-    questionIds: questions.map(q => q.id),
+    questionIds: filteredQuestionIds,
     empresa_token: empresaToken || '',
     empresa_id: answers['empresa_id'] || '',
     empresa_nombre: empresaNombre || ''
