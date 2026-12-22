@@ -283,8 +283,10 @@ tr:hover td{background:var(--blue-light)}
         <div class="charts" id="charts"></div>
         <div class="table-wrap">
           <div class="table-header">
-            <h3>Respuestas</h3>
-            <button class="btn btn-outline" onclick="loadResponses()" style="font-size:.8rem;padding:6px 12px">🔄 Actualizar</button>
+            <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px">
+              <h3 style="margin:0">Respuestas</h3>
+              <button class="btn btn-outline" onclick="loadResponses()" style="font-size:.8rem;padding:6px 12px">🔄 Actualizar</button>
+            </div>
             <div class="filter-row">
               <input type="text" id="filterEmpresa" placeholder="Filtrar empresa..." oninput="renderRespTable()">
               <select id="filterNPS" onchange="renderRespTable()">
